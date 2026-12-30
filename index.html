@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ステルス鼻ほじり</title>
+<meta name="description" content="先生が振り向く前に、指を抜け。60秒のステルス鼻ほじりゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#fbfdf9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="鼻ほじり">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ステルス鼻ほじり">
+<meta property="og:title" content="ステルス鼻ほじり">
+<meta property="og:description" content="先生が振り向く前に、指を抜け。60秒のステルス鼻ほじりゲーム。">
+<meta property="og:url" content="https://e-tatsu.github.io/hanahoji/">
+<meta property="og:image" content="https://e-tatsu.github.io/hanahoji/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="黒板に向かう先生と、その後ろで鼻をほじる小学生">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#26263a;--red:#d92b2b;--grid:#c4e2df;--paper:#fbfdf9;--yellow:#ffd23e;
+  --font:"UD Digi Kyokasho NK-B","UD デジタル 教科書体 NK-B","UD Digi Kyokasho N-B","YuKyokasho","Klee","Klee One","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--font);font-weight:700;color:var(--ink);background:var(--paper);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid #2a7de1;outline-offset:3px}
+
+#hud{position:fixed;top:0;left:0;right:0;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;
+  display:flex;align-items:center;gap:clamp(12px,4vw,40px);pointer-events:none}
+.stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:14px}
+.stat b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.stat.score b{color:var(--red);border-bottom:4px double var(--red);padding:0 4px}
+.stat.hurry b{color:var(--red)}
+#mute{margin-left:auto;pointer-events:auto;height:44px;min-width:44px;padding:0 10px;border:3px solid var(--ink);border-radius:8px;background:#fff;font-size:14px;white-space:nowrap}
+
+#ctrl{position:fixed;left:0;right:0;bottom:0;height:calc(132px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;pointer-events:none}
+#ctrl button{pointer-events:auto}
+#hold{width:114px;height:114px;border-radius:50%;border:5px solid var(--ink);background:var(--yellow);font-size:25px;line-height:1.1;box-shadow:0 7px 0 var(--ink)}
+#hold small{display:block;font-size:12px}
+#hold.on{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}
+#eat{justify-self:end;border:3px solid var(--ink);border-radius:10px;background:#fff;padding:0;overflow:hidden;font-size:14px;line-height:1.2;width:104px}
+#eat span{display:block;padding:9px 4px;color:#6b6b7c}
+#eat[aria-pressed=false] span:first-child{background:var(--ink);color:#fff}
+#eat[aria-pressed=true] span:last-child{background:var(--red);color:#fff}
+#hint{font-size:13px;line-height:1.75}
+kbd{font:inherit;font-size:12px;border:2px solid var(--ink);border-radius:5px;padding:0 6px;background:#fff}
+@media (pointer:coarse){#hint{visibility:hidden}}
+body.side #hud{height:46px}
+body.side .stat b{font-size:22px}
+body.side #mute{height:38px}
+body.side #ctrl{left:auto;width:132px;height:auto;top:46px;grid-template-columns:1fr;align-content:center;justify-items:center;padding:0 8px}
+body.side #eat{justify-self:center;order:2}
+body.side #hint{display:none}
+
+.cover{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(38,38,58,.5)}
+.cover[hidden]{display:none}
+.sheet{position:relative;width:min(440px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:#fff;border:4px solid var(--ink);padding:20px 22px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;
+  animation:drop .28s cubic-bezier(.2,1.5,.5,1)}
+@keyframes drop{from{transform:translateY(-50px) rotate(-7deg);opacity:0}}
+#title .sheet{text-align:center}
+h1{font-size:clamp(30px,9vw,42px);line-height:1.15;margin:2px 0 12px}
+#title ul{list-style:none;padding:12px 14px;margin:0 0 16px;background:#fff;border:3px solid var(--ink);text-align:left;font-size:15px;line-height:1.9}
+em{font-style:normal;color:var(--red)}
+.go{display:block;width:100%;border:4px solid var(--ink);border-radius:12px;background:var(--yellow);padding:12px;font-size:22px;box-shadow:0 5px 0 var(--ink)}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.go small{font-size:13px}
+
+#result .sheet{background-image:none}
+#result .to{font-size:13px;display:flex;justify-content:space-between}
+#result h2{font-size:25px;text-align:center;margin:8px 0 10px;border-bottom:3px solid var(--ink);padding-bottom:8px}
+#rank{font-size:15px;padding-right:92px;margin-bottom:10px}
+#rank strong{display:block;font-size:min(33px,8.4vw);white-space:nowrap;line-height:1.25;color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border:2px solid var(--ink);padding:5px 9px;text-align:left}
+th{background:#eef5f3;font-weight:700;width:44%}
+td{font-variant-numeric:tabular-nums}
+#memo{border:2px solid var(--ink);border-top:0;padding:8px 10px;margin-bottom:12px;font-size:15px;line-height:1.65;min-height:76px}
+#memo i{font-style:normal;font-size:12px;display:block}
+#best{font-size:14px;text-align:center;margin-bottom:10px}
+#stamp{position:absolute;right:16px;top:86px;width:78px;height:78px;border:5px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;
+  font-size:21px;line-height:1.1;text-align:center;transform:rotate(-14deg);background:rgba(255,255,255,.8);animation:stamp .25s .35s backwards}
+@keyframes stamp{from{transform:rotate(10deg) scale(3);opacity:0}}
+@media (max-height:560px){.sheet{padding:10px 18px}#memo{min-height:0}#title ul{line-height:1.6;padding:6px 12px;margin-bottom:10px}h1{font-size:28px;margin-bottom:6px}}
+@media (max-height:560px) and (min-width:560px){
+  #result .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;width:min(700px,100%)}
+  #result .to,#result h2,#best,#retry{grid-column:1/-1}
+  #result h2{font-size:20px;margin:0 0 6px;padding-bottom:4px}
+  #rTable{grid-column:2;grid-row:3/span 2;font-size:14px}#rTable th,#rTable td{padding:3px 8px}
+  #memo{border-top:2px solid var(--ink);margin:0;font-size:14px}#rank strong{font-size:27px}
+  #stamp{top:66px;right:calc(50% + 14px);width:68px;height:68px}
+  #best{margin:6px 0}#retry{padding:6px}
+}
+@media (prefers-reduced-motion:reduce){.sheet,#stamp{animation:none}}
+/* 結果をシェア */
+#share{display:block;width:100%;min-height:44px;margin-top:14px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:7px;font-size:17px;touch-action:pan-y}
+#share:active{background:#eef5f3}
+@media (max-height:560px) and (min-width:560px){
+  #result #retry{grid-column:1}#result #share{grid-column:2;margin:0}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="上のコマに先生、下のコマに鼻をほじる小学生が映るゲーム画面"></canvas>
+
+<div id="hud">
+  <div class="stat" id="stTime">のこり<b id="uTime">60</b>秒</div>
+  <div class="stat">収穫<b id="uCount">0</b>個</div>
+  <div class="stat score"><b id="uScore">0</b>点</div>
+  <button id="mute" type="button">音 あり</button>
+</div>
+
+<div id="ctrl">
+  <button id="eat" type="button" aria-pressed="false" aria-label="食べるモード切替"><span>あつめる</span><span>たべる ×3</span></button>
+  <button id="hold" type="button">ほじる<small>長押し</small></button>
+  <div id="hint"><kbd>Space</kbd> 長押しでほじる<br><kbd>E</kbd> あつめる／たべる<br><kbd>M</kbd> 音</div>
+</div>
+
+<div class="cover" id="title"><div class="sheet">
+  <h1>ステルス<br>鼻ほじり</h1>
+  <ul>
+    <li>長押しで<em>ほじる</em>、離して<em>収穫</em></li>
+    <li>先生が振り向く前に指を抜く</li>
+    <li>鼻が真っ赤になったら<em>鼻血</em>の合図</li>
+    <li>「たべる」は得点3倍、でも隙だらけ</li>
+  </ul>
+  <button class="go" id="start" type="button">授業開始</button>
+</div></div>
+
+<div class="cover" id="result" hidden><div class="sheet" role="dialog" aria-labelledby="rTitle">
+  <div class="to"><span id="rTo"></span><span>3年2組 担任</span></div>
+  <h2 id="rTitle"></h2>
+  <div id="stamp"></div>
+  <div id="rank"></div>
+  <table id="rTable"></table>
+  <div id="memo"></div>
+  <div id="best"></div>
+  <button class="go" id="retry" type="button">もう一回 <small>Space / Enter / タップ</small></button>
+  <button id="share" type="button">結果をシェア</button>
+</div></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   調整用の定数（秒・倍率）
+   ===================================================================== */
+const GAME_TIME        = 60;           // 授業の長さ
+// --- 先生 ---
+const FIRST_IDLE       = 2.2;          // 開始直後の安全時間
+const IDLE_EARLY       = [1.8, 4.2];   // 序盤の板書時間 [最短, 最長]
+const IDLE_LATE        = [1.0, 2.8];   // 終盤の板書時間（60秒かけて近づく）
+const WARNING_DURATION = [0.7, 1.6];   // 予兆の長さ
+const LOOKING_DURATION = [0.9, 1.9];   // 振り向いている長さ
+const COYOTE_TIME      = 0.15;         // 振り向き始めのセーフ猶予
+const FEINT_START      = 12;           // この秒数を過ぎるとフェイント（咳だけ）が混ざる
+const FEINT_CHANCE     = 0.16;         // フェイント確率（0で無効）
+// --- ほじる ---
+const MIN_DIG          = 0.35;         // これより短いと空振り
+const DIG_TIERS        = [[1.9, 6], [1.35, 4], [0.8, 2], [MIN_DIG, 1]]; // [長押し秒, 収穫個数]
+const HARVEST_TIME     = 0.14;         // 指を抜く時間（この間も見つかる）
+const EAT_TIME         = 0.75;         // 食べる時間（この間も見つかる）
+const EAT_MULT         = 3;            // 食べた時の得点倍率
+// --- 鼻の負担（画面には数字を出さず、赤さで見せる） ---
+const BLEED_THRESHOLD  = 1.0;          // これを超えると鼻血
+const IRRITATE_RATE    = 0.37;         // ほじっている間の増加 /秒
+const IRRITATE_POKE    = 0.16;         // 指を入れるたびの増加（連打対策）
+const IRRITATE_HEAL    = 0.17;         // 休んでいる間の回復 /秒
+const BLEED_COOLDOWN   = 2.6;          // 鼻血で動けない時間
+const IRRITATE_AFTER   = 0.55;         // 鼻血が止まった直後の負担
+// --- スコア ---
+const POINT_PER_BALL   = 10;
+const COMBO_STEP       = 0.2;          // 1コンボごとの倍率増加
+const COMBO_MAX_MULT   = 3;
+const COMBO_TIMEOUT    = 6;            // 次の収穫までの猶予（先生が見ている間は止まる）
+const GIRI_WINDOW      = 0.40;         // 振り向く何秒前までに抜けばギリセーフか
+const GIRI_BONUS       = 50;
+const NOSE_STAGES      = [6, 14, 26, 41]; // 鼻の穴が広がる収穫数
+const RANKS = [                        // [収穫数の下限, 称号, 所見]
+  [41, "鼻腔マスター", "もはや教えることはありません。鼻については、先生が教わる側です。"],
+  [21, "教室の伝説",   "机の上が、すごいことになっています。学級会の議題にします。"],
+  [6,  "常習犯",       "証拠はありません。ただ、机の上のそれは何ですか。"],
+  [0,  "模範生",       "とても静かに授業を受けていました。少し鼻がつまっているようです。"]
+];
+const STORE_BEST = "stealth-hanahoji-best", STORE_MUTE = "stealth-hanahoji-mute";
+
+/* =====================================================================
+   小道具
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できない環境では無視 */ } }
+};
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const FONT = getComputedStyle(document.documentElement).getPropertyValue("--font");
+
+/* =====================================================================
+   効果音（Web Audio API）
+   ===================================================================== */
+const SE = {
+  ac: null, out: null, buf: null, muted: store.get(STORE_MUTE) === "1",
+  init() {
+    if (this.ac) { if (this.ac.state === "suspended") this.ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ac = this.ac = new AC();
+    this.out = ac.createGain();
+    this.out.gain.value = this.muted ? 0 : 0.5;
+    const comp = ac.createDynamicsCompressor();
+    this.out.connect(comp); comp.connect(ac.destination);
+    this.buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = this.buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  },
+  setMuted(m) {
+    this.muted = m; store.set(STORE_MUTE, m ? "1" : "0");
+    if (this.ac) this.out.gain.setTargetAtTime(m ? 0 : 0.5, this.ac.currentTime, 0.01);
+  },
+  env(vol, t, dur) {
+    const g = this.ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(this.out); return g;
+  },
+  tone(type, f0, f1, dur, vol, when = 0) {
+    if (!this.ac) return;
+    const t = this.ac.currentTime + when, o = this.ac.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    o.connect(this.env(vol, t, dur)); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(type, f0, f1, q, dur, vol, when = 0) {
+    if (!this.ac) return;
+    const t = this.ac.currentTime + when, s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter();
+    s.buffer = this.buf; s.loop = true;
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    s.connect(f); f.connect(this.env(vol, t, dur));
+    s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.02);
+  },
+  chalk()  { this.noise("bandpass", 2600, 3400, 6, 0.045, 0.22); },
+  // 鼻の負担が上がるほど音程が上がる＝耳でも鼻血が予測できる
+  dig(irr) { const f = 130 + irr * 330; this.tone("triangle", f, f * 1.7, 0.09, 0.3); this.noise("bandpass", 500 + irr * 900, 300, 4, 0.08, 0.35); },
+  poke()   { this.tone("sine", 260, 90, 0.09, 0.4); },
+  harvest(n) { this.tone("sine", 280, 900 + n * 90, 0.12, 0.55); this.tone("square", 900 + n * 90, 1300 + n * 90, 0.07, 0.1, 0.07); },
+  miss()   { this.noise("highpass", 1800, 5000, 1, 0.09, 0.15); },
+  munch()  { this.noise("lowpass", 900, 250, 5, 0.09, 0.7); this.tone("square", 150, 80, 0.07, 0.12); },
+  gulp()   { this.tone("sine", 520, 110, 0.2, 0.55); this.tone("sine", 160, 420, 0.1, 0.35, 0.19); },
+  warn()   { // 咳払い2発＋警告チャイム
+    this.noise("bandpass", 700, 330, 2, 0.13, 0.95); this.tone("sawtooth", 170, 100, 0.12, 0.2);
+    this.noise("bandpass", 620, 280, 2, 0.17, 0.95, 0.17); this.tone("sawtooth", 150, 80, 0.15, 0.2, 0.17);
+    this.tone("square", 988, 988, 0.08, 0.09, 0.36); this.tone("square", 988, 988, 0.08, 0.09, 0.48);
+  },
+  look()   { for (const w of [0, 0.15]) { this.tone("sine", 170, 42, 0.32, 1, w); this.noise("lowpass", 420, 80, 1, 0.16, 0.7, w); } },
+  giri()   { [784, 988, 1175, 1568].forEach((f, i) => this.tone("square", f, f, 0.09, 0.13, i * 0.055)); },
+  grow()   { this.tone("triangle", 200, 720, 0.28, 0.4); },
+  bleed()  { this.noise("bandpass", 3200, 260, 1.5, 0.6, 0.7); this.tone("sawtooth", 720, 90, 0.5, 0.2); },
+  plug()   { this.tone("sine", 200, 640, 0.09, 0.5); },
+  buzzer() { for (const f of [116, 123, 174]) this.tone("sawtooth", f, f, 0.95, 0.3); this.noise("lowpass", 900, 60, 1, 0.35, 0.9); },
+  slash()  { this.noise("highpass", 900, 6000, 1, 0.15, 0.4); },
+  bell(f, w) { this.tone("sine", f, f, 1.3, 0.42, w); this.tone("sine", f * 2.01, f * 2, 0.7, 0.13, w); this.tone("triangle", f * 3, f * 3, 0.25, 0.06, w); },
+  chime()  { [659, 523, 587, 392].forEach((f, i) => this.bell(f, i * 0.42)); [392, 587, 659, 523].forEach((f, i) => this.bell(f, 2.0 + i * 0.42)); },
+  begin()  { this.bell(659, 0); this.bell(523, 0.22); }
+};
+
+/* =====================================================================
+   ゲーム状態
+   ===================================================================== */
+// 画面 : TITLE / PLAY / CAUGHT（カットイン中） / RESULT
+// 先生 : IDLE / WARNING / LOOKING / CAUGHT
+// 自分 : REST / DIG / HARVEST / EAT / BLEED
+let G;
+const input = { down: false };
+let eatMode = false;
+
+function newGame(scene) {
+  G = {
+    scene, time: GAME_TIME, clock: 0, sceneT: 0,
+    count: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, giri: 0, bleeds: 0, eaten: 0,
+    pile: [], stage: 0, stagePop: 0, shake: 0, flash: 0, flashCol: "#fff", endReason: "",
+    teacher: { s: "IDLE", t: 0, dur: FIRST_IDLE, feint: false, judged: true, turn: 0, chalkT: 0, note: "", noteT: 0 },
+    p: { s: "REST", t: 0, irr: 0, sndT: 0, lastDone: -9, needRelease: false, pend: 0, eatCaught: false, hx: 150, hy: 178, tx: 120, ty: 150 },
+    fly: [], parts: [], pops: []
+  };
+}
+const mult = () => Math.min(COMBO_MAX_MULT, 1 + Math.max(0, G.combo - 1) * COMBO_STEP);
+
+function setTeacher(s) {
+  const T = G.teacher, r = 1 - G.time / GAME_TIME;
+  T.s = s; T.t = 0;
+  if (s === "IDLE") T.dur = rand(lerp(IDLE_EARLY[0], IDLE_LATE[0], r), lerp(IDLE_EARLY[1], IDLE_LATE[1], r));
+  if (s === "WARNING") {
+    T.dur = rand(...WARNING_DURATION);
+    T.feint = GAME_TIME - G.time > FEINT_START && Math.random() < FEINT_CHANCE;
+    SE.warn();
+  }
+  if (s === "LOOKING") { T.dur = rand(...LOOKING_DURATION); T.judged = false; SE.look(); shake(9); }
+}
+function updateTeacher(dt) {
+  const T = G.teacher;
+  T.t += dt; T.noteT -= dt;
+  if (T.s === "IDLE") {
+    T.chalkT -= dt;
+    if (T.chalkT <= 0) { SE.chalk(); T.chalkT = rand(0.13, 0.36); }
+    if (T.t >= T.dur) setTeacher("WARNING");
+  } else if (T.s === "WARNING") {
+    if (T.t >= T.dur) {
+      if (T.feint) { setTeacher("IDLE"); T.note = "ただの咳"; T.noteT = 0.9; }
+      else setTeacher("LOOKING");
+    }
+  } else if (T.s === "LOOKING" && T.t >= T.dur) setTeacher("IDLE");
+}
+
+function setPlayer(s) { G.p.s = s; G.p.t = 0; }
+function release() {
+  const p = G.p;
+  if (p.s !== "DIG") return;
+  const tier = DIG_TIERS.find(d => p.t >= d[0]);
+  if (!tier) { setPlayer("REST"); G.combo = 0; SE.miss(); pop("スカッ", 60, 20, "#6b6b7c", 26); return; }
+  p.pend = tier[1];
+  if (eatMode) { setPlayer("EAT"); p.sndT = 0.22; }
+  else { setPlayer("HARVEST"); SE.harvest(p.pend); }
+}
+function gain(n, ate) {
+  G.combo++; G.comboT = COMBO_TIMEOUT; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  const pts = Math.round(n * POINT_PER_BALL * mult() * (ate ? EAT_MULT : 1));
+  G.count += n; G.score += pts;
+  G.p.lastDone = G.clock;
+  if (ate) { G.eaten += n; SE.gulp(); pop("+" + n + " ごっくん", 0, 40, "#d92b2b", 40); }
+  else {
+    for (let i = 0; i < n; i++) G.fly.push({ t: -i * 0.045, i: G.pile.length + G.fly.length });
+    pop("+" + n, 70, 0, "#4d7a12", 34 + n * 5);
+  }
+  while (G.stage < NOSE_STAGES.length && G.count >= NOSE_STAGES[G.stage]) {
+    G.stage++; G.stagePop = 1; SE.grow(); pop("鼻の穴が広がった！", 0, -90, "#26263a", 28);
+  }
+}
+function startBleed() {
+  setPlayer("BLEED"); G.p.needRelease = true; G.combo = 0; G.bleeds++;
+  SE.bleed(); shake(14); flash("#d92b2b", 0.4); pop("出血！", 0, -60, "#d92b2b", 58);
+  for (let i = 0; i < 14; i++) G.parts.push({ x: 24, y: 30, vx: rand(-60, 190), vy: rand(-250, 20), r: rand(3, 7), c: "#d92b2b", life: rand(0.5, 0.9) });
+}
+function updatePlayer(dt) {
+  const p = G.p;
+  p.t += dt;
+  if (p.s === "REST") {
+    p.irr = Math.max(0, p.irr - IRRITATE_HEAL * dt);
+    if (input.down && !p.needRelease) { setPlayer("DIG"); p.irr += IRRITATE_POKE; p.sndT = 0.06; SE.poke(); }
+  } else if (p.s === "DIG") {
+    p.irr += IRRITATE_RATE * dt;
+    p.sndT -= dt;
+    if (p.sndT <= 0) { SE.dig(clamp(p.irr, 0, 1)); p.sndT = 0.12; }
+    if (p.irr >= BLEED_THRESHOLD) startBleed();
+  } else if (p.s === "HARVEST") {
+    if (p.t >= HARVEST_TIME) { gain(p.pend, false); setPlayer("REST"); }
+  } else if (p.s === "EAT") {
+    p.sndT -= dt;
+    if (p.sndT <= 0 && p.t < EAT_TIME - 0.1) { SE.munch(); p.sndT = 0.17; }
+    if (p.t >= EAT_TIME) { gain(p.pend, true); setPlayer("REST"); }
+  } else if (p.s === "BLEED" && p.t >= BLEED_COOLDOWN) {
+    p.irr = IRRITATE_AFTER; setPlayer("REST"); SE.plug();
+    G.parts.push({ x: 24, y: 34, vx: 170, vy: -230, r: 9, c: "#fff", ink: true, life: 1 });
+  }
+  if (G.combo && G.teacher.s !== "LOOKING" && p.s !== "DIG" && p.s !== "EAT") {
+    G.comboT -= dt; if (G.comboT <= 0) G.combo = 0;
+  }
+}
+function judge() {
+  const T = G.teacher, p = G.p;
+  if (T.s !== "LOOKING" || T.t <= COYOTE_TIME) return;
+  if (p.s === "DIG" || p.s === "HARVEST" || p.s === "EAT") { caught(); return; }
+  if (!T.judged) { // 猶予が切れた瞬間に無事ならギリセーフ判定
+    T.judged = true;
+    if (G.clock - p.lastDone <= GIRI_WINDOW + T.t) {
+      const b = Math.round(GIRI_BONUS * mult());
+      G.score += b; G.giri++; SE.giri(); pop("ギリセーフ！ +" + b, 0, -110, "#d92b2b", 40);
+      for (let i = 0; i < 12; i++) G.parts.push({ x: 0, y: -60, vx: rand(-260, 260), vy: rand(-260, -40), r: rand(3, 6), c: "#ffd23e", ink: true, life: 0.8 });
+    }
+  }
+}
+function caught() {
+  G.p.eatCaught = G.p.s === "EAT";
+  G.scene = "CAUGHT"; G.sceneT = 0; G.endReason = "caught"; G.teacher.s = "CAUGHT"; G.teacher.t = 0;
+  SE.buzzer(); shake(26); flash("#ff2b2b", 0.9);
+}
+function timeUp() {
+  G.time = 0;
+  const p = G.p, tier = p.s === "DIG" && DIG_TIERS.find(d => p.t >= d[0]);
+  if (tier) gain(tier[1], false); else if (p.s === "HARVEST" || p.s === "EAT") gain(p.pend, p.s === "EAT");
+  for (const f of G.fly) G.pile.push(f.i);
+  G.fly = []; setPlayer("REST");
+  G.endReason = "time"; SE.chime(); shake(6);
+  showResult();
+}
+const shake = v => { G.shake = Math.max(G.shake, v); };
+const flash = (c, a) => { G.flash = a; G.flashCol = c; };
+const pop = (s, x, y, c, size) => G.pops.push({ s, x, y, c, size, t: 0 });
+
+function update(dt) {
+  G.sceneT += dt; G.clock += dt;
+  if (G.scene === "PLAY") {
+    G.time -= dt;
+    updateTeacher(dt); updatePlayer(dt); judge();
+    if (G.scene === "PLAY" && G.time <= 0) timeUp();
+  } else if (G.scene === "CAUGHT") {
+    if (G.sceneT > 0.55 && G.sceneT - dt <= 0.55) SE.slash();
+    if (G.sceneT > 1.5) showResult();
+  }
+  // 演出
+  const T = G.teacher, p = G.p;
+  T.turn += ((T.s === "LOOKING" || T.s === "CAUGHT" ? 1 : 0) - T.turn) * (1 - Math.exp(-dt * 26));
+  G.shake *= Math.exp(-dt * 7); G.flash = Math.max(0, G.flash - dt * 2.2); G.stagePop = Math.max(0, G.stagePop - dt * 3);
+  for (const f of G.fly) f.t += dt / 0.32;
+  G.fly = G.fly.filter(f => { if (f.t >= 1) { G.pile.push(f.i); return false; } return true; });
+  for (const q of G.parts) { q.life -= dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  G.parts = G.parts.filter(q => q.life > 0);
+  for (const q of G.pops) q.t += dt;
+  G.pops = G.pops.filter(q => q.t < 1);
+  // 手の移動（fist=hx,hy / 指先=tx,ty）
+  const n = nostril(), k = 1 - Math.exp(-dt * 32);
+  let to = [150, 178, 122, 152];
+  const inNose = p.s === "DIG" || (G.scene === "CAUGHT" && !p.eatCaught);
+  if (inNose) {
+    const w = calm ? 0 : Math.sin(G.clock * 26), a = 3 + p.irr * 5;
+    to = [n.x + 66 + w * a, n.y + 80 + Math.cos(G.clock * 26) * a, n.x + w * 3, n.y - 4];
+  } else if (p.s === "EAT" || p.eatCaught) {
+    to = p.t < 0.3 || p.eatCaught ? [62, 140, 10, 88] : [150, 178, 122, 152];
+  }
+  [p.hx, p.hy, p.tx, p.ty] = [p.hx, p.hy, p.tx, p.ty].map((v, i) => v + (to[i] - v) * k);
+}
+
+/* =====================================================================
+   描画の土台（線がプルプルする手描き風）
+   ===================================================================== */
+const cv = $("cv"), ctx = cv.getContext("2d");
+const INK = "#26263a", SKIN = "#ffd0a6", BALL = "#c3cf4d";
+let W = 0, H = 0, DPR = 1, L = null, boil = 0, sid = 0;
+const jit = n => { const v = Math.sin(n * 127.1 + boil * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+const mix = (a, b, t) => {
+  const c = i => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), clamp(t, 0, 1)));
+  return "rgb(" + c(1) + "," + c(3) + "," + c(5) + ")";
+};
+function shape(pts, o = {}) {
+  const { fill, stroke = INK, lw = 5, closed = true, smooth = true, j = 2.4 } = o, id = ++sid;
+  const q = pts.map((p, i) => [p[0] + jit(id * 31 + i * 7) * j, p[1] + jit(id * 17 + i * 13 + 5) * j]);
+  const n = q.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  ctx.beginPath();
+  if (!smooth) q.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+  else if (closed) {
+    ctx.moveTo(...mid(q[n - 1], q[0]));
+    for (let i = 0; i < n; i++) ctx.quadraticCurveTo(...q[i], ...mid(q[i], q[(i + 1) % n]));
+  } else {
+    ctx.moveTo(...q[0]);
+    for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(...q[i], ...(i === n - 2 ? q[n - 1] : mid(q[i], q[i + 1])));
+    if (n === 2) ctx.lineTo(...q[1]);
+  }
+  if (closed) ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function ell(x, y, rx, ry, o = {}) {
+  const pts = [], n = 12;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push([x + Math.cos(a) * rx * 1.035, y + Math.sin(a) * ry * 1.035]); }
+  shape(pts, o);
+}
+const line = (pts, o = {}) => shape(pts, { closed: false, ...o });
+const box = (x, y, w, h, o = {}) => shape([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { smooth: false, ...o });
+function text(s, x, y, size, col, o = {}) {
+  ctx.font = "700 " + size + "px " + FONT; ctx.textAlign = o.align || "center"; ctx.textBaseline = "middle";
+  if (o.edge) { ctx.strokeStyle = o.edge; ctx.lineWidth = o.ew || size * 0.24; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const side = W > H && H < 520;
+  document.body.classList.toggle("side", side);
+  const top = $("hud").offsetHeight, bottom = side ? 8 : $("ctrl").offsetHeight;
+  const x0 = 10, y0 = top, y1 = H - bottom, x1 = side ? W - 140 : W - 10;
+  // 漫画のコマ割り：縦画面は上下、横画面は左右
+  if (W > H) {
+    const m = (x0 + x1) / 2, s = Math.min(34, (y1 - y0) * 0.08);
+    L = { a: { p: [[x0, y0], [m + s - 5, y0], [m - s - 5, y1], [x0, y1]] }, b: { p: [[m + s + 5, y0], [x1, y0], [x1, y1], [m - s + 5, y1]] } };
+    L.a.r = [x0, y0, m - x0 - s * 0.6, y1 - y0]; L.b.r = [m + s * 0.6, y0, x1 - m - s * 0.6, y1 - y0];
+  } else {
+    const m = y0 + (y1 - y0) * 0.43, s = 9;
+    L = { a: { p: [[x0, y0], [x1, y0], [x1, m - s - 5], [x0, m + s - 5]] }, b: { p: [[x0, m + s + 5], [x1, m - s + 5], [x1, y1], [x0, y1]] } };
+    L.a.r = [x0, y0, x1 - x0, m - y0 - s]; L.b.r = [x0, m + s, x1 - x0, y1 - m - s];
+  }
+  const fit = (r, w, h) => ({ x: r[0] + r[2] / 2, y: r[1] + r[3] / 2, s: Math.min(r[2] / w, r[3] / h) });
+  L.a.t = fit(L.a.r, 500, 400); L.b.t = fit(L.b.r, 420, 470);
+}
+function panel(P, draw, border) {
+  const path = () => { ctx.beginPath(); P.p.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); };
+  ctx.save(); path(); ctx.clip();
+  ctx.save(); ctx.translate(P.t.x, P.t.y); ctx.scale(P.t.s, P.t.s); draw(); ctx.restore();
+  ctx.restore();
+  path(); ctx.strokeStyle = border; ctx.lineWidth = 5; ctx.stroke();
+}
+
+/* =====================================================================
+   先生のコマ
+   ===================================================================== */
+const BOARD = ["きょうの めあて", "しせいよく すわる", "手は おひざ", "はなは さわらない"];
+function drawTeacherPanel() {
+  const T = G.teacher, warn = T.s === "WARNING", look = T.s === "LOOKING" || T.s === "CAUGHT";
+  ctx.fillStyle = "#f3e7c4"; ctx.fillRect(-1200, -900, 2400, 1800);
+  ctx.fillStyle = "#d9b98a"; ctx.fillRect(-1200, 118, 2400, 900);
+  // 時計（横画面で見える）
+  ell(0, -262, 30, 30, { fill: "#fff" });
+  const a = -Math.PI / 2 - G.time / GAME_TIME * Math.PI * 2;
+  line([[0, -262], [Math.cos(a) * 21, -262 + Math.sin(a) * 21]], { stroke: "#d92b2b", lw: 4, j: 0 });
+  // 黒板
+  box(-262, -188, 524, 272, { fill: "#b9834a", lw: 5 });
+  box(-248, -175, 496, 238, { fill: "#2c6650", lw: 4 });
+  let left = Math.floor((G.scene === "TITLE" ? 0.35 : 1 - G.time / GAME_TIME) * 42);
+  BOARD.forEach((s, i) => {
+    const part = s.slice(0, Math.max(0, left)); left -= s.length;
+    text(part, -228, -138 + i * 50, 28, i === 3 ? "#ffe27a" : "#f2f8f0", { align: "left" });
+  });
+  // 視線
+  if (T.turn > 0.6) {
+    ctx.globalAlpha = 0.34; ctx.fillStyle = "#ff3b2f";
+    ctx.beginPath(); ctx.moveTo(110, -62); ctx.lineTo(-520, 330); ctx.lineTo(520, 420); ctx.lineTo(148, -62); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.save();
+  ctx.translate(128, 0);
+  // 体
+  const bob = T.s === "IDLE" && !calm ? Math.sin(G.clock * 9) * 2 : 0;
+  shape([[-46, 4], [0, -10], [46, 4], [62, 80], [58, 190], [-58, 190], [-62, 80]], { fill: "#5b6fc4" });
+  if (look) { line([[0, 0], [0, 190]], { stroke: "#fff", lw: 5 }); }
+  // 腕
+  if (look) {
+    const pointing = T.s === "CAUGHT";
+    line([[44, 22], [82, 60], [54, 92]], { lw: 32 }); line([[44, 22], [82, 60], [54, 92]], { lw: 22, stroke: "#5b6fc4" });
+    const arm = pointing ? [[-44, 26], [-92, 30], [-132, 60]] : [[-44, 22], [-82, 60], [-54, 92]];
+    line(arm, { lw: 32 }); line(arm, { lw: 22, stroke: "#5b6fc4" });
+    if (pointing) ell(-140, 66, 15, 13, { fill: SKIN });
+  } else {
+    const cx = -96 + (warn ? 0 : Math.sin(G.clock * 14) * 5), cy = -46 + (warn ? 0 : Math.cos(G.clock * 17) * 7);
+    line([[-40, 24], [-78, 10], [cx, cy]], { lw: 32 }); line([[-40, 24], [-78, 10], [cx, cy]], { lw: 22, stroke: "#5b6fc4" });
+    ell(cx - 4, cy - 8, 14, 13, { fill: SKIN });
+    line([[cx - 12, cy - 16], [cx - 24, cy - 26]], { lw: 8, stroke: "#fff" });
+  }
+  // 頭（回転は横幅のつぶれで表現）
+  const tremble = warn && !calm ? Math.sin(G.clock * 60) * 3 * clamp(T.t / 0.8, 0, 1) : 0;
+  ctx.translate(tremble, -62 + bob);
+  ctx.save(); ctx.scale(Math.max(0.12, Math.abs(1 - 2 * T.turn)), 1);
+  drawTeacherHead(T.turn > 0.5, T.s === "CAUGHT", warn);
+  ctx.restore();
+  // 予兆：気配ゲージ（最長の予兆で満タン。いつ振り向くかは分からない）
+  if (warn) {
+    const g = T.t / WARNING_DURATION[1];
+    box(-70, -112, 140, 24, { fill: "#fff", lw: 4 });
+    ctx.fillStyle = "#d92b2b"; ctx.fillRect(-66, -108, 132 * clamp(g, 0, 1), 16);
+    text("気配", -92, -100, 21, "#fff", { edge: "#d92b2b", ew: 7 });
+    text("ゴホン…", -118, 14, 27, "#26263a", { edge: "#fff", ew: 9 });
+  } else if (T.noteT > 0) text(T.note, -70, -100, 25, "#26263a", { edge: "#fff", ew: 9 });
+  ctx.restore();
+  // クラスメイトの後頭部
+  [[-205, 0, "#4a3a34"], [-72, 1, "#2f2c38"], [70, 2, "#5a4030"], [212, 3, "#2f2c38"]].forEach(([x, i, c]) => {
+    const y = 178 + (look || calm ? 0 : Math.sin(G.clock * 1.7 + i * 2) * 4);
+    ell(x, y + 72, 58, 36, { fill: "#fff" });
+    ell(x, y, 43, 45, { fill: c });
+    if (i % 2) { ell(x - 45, y + 4, 13, 17, { fill: c }); ell(x + 45, y + 4, 13, 17, { fill: c }); }
+    else line([[x - 5, y - 44], [x + 2, y - 58], [x + 10, y - 60]], { lw: 5 });
+  });
+}
+function drawTeacherHead(front, rage, warn) {
+  ell(-52, 6, 11, 15, { fill: SKIN }); ell(52, 6, 11, 15, { fill: SKIN });
+  ell(0, 0, 52, 52, { fill: rage ? "#ff8a6b" : SKIN });
+  // アンテナ毛：気配を察知すると直立する
+  const up = warn || front, sw = up ? 0 : Math.sin(G.clock * 3) * 3;
+  line(up ? [[0, -50], [2, -66], [0, -84]] : [[0, -50], [10, -68], [24 + sw, -60]], { lw: 6 });
+  if (!front) {
+    shape([[-53, 2], [-30, 12], [0, 8], [30, 12], [53, 2], [44, 40], [0, 57], [-44, 40]], { fill: "#3b3440" });
+    return;
+  }
+  shape([[-54, -18], [-42, -10], [-42, 16], [-54, 18]], { fill: "#3b3440", lw: 4 });
+  shape([[54, -18], [42, -10], [42, 16], [54, 18]], { fill: "#3b3440", lw: 4 });
+  for (const s of [-1, 1]) {
+    ell(s * 21, -1, 17, 15, { fill: rage ? "#ff2b2b" : "#eaf6ff", lw: 4 });
+    line([[s * 21 - 6, 6], [s * 21 + 6, -9]], { stroke: "#fff", lw: 4 });
+    line([[s * 6, -16], [s * 40, -28]], { lw: 8 });
+  }
+  line([[-5, -2], [5, -2]], { lw: 4 });
+  if (rage) shape([[-22, 24], [22, 24], [18, 42], [-18, 42]], { fill: "#7c1420", smooth: false });
+  else line([[-16, 33], [0, 27], [16, 33]], { lw: 6 });
+}
+
+/* =====================================================================
+   自分のコマ
+   ===================================================================== */
+function nostril() {
+  const p = G.p, st = G.stage + G.stagePop * 0.8, dig = p.s === "DIG" ? 1 : 0;
+  const pulse = calm ? 0 : Math.sin(G.clock * 26);
+  return { st, x: 21 + st * 3.5, y: 25 + st * 1.5, rx: 8.5 + st * 4.4 + dig * (4 + p.irr * 5 + pulse * 1.5), ry: 6.5 + st * 3.9 + dig * (4 + p.irr * 5 - pulse * 1.5) };
+}
+function ballPos(i) { // 0〜44はティッシュの上にピラミッド、以降は机に散らかる
+  let r = 0, k = i;
+  while (r < 9 && k >= 9 - r) { k -= 9 - r; r++; }
+  if (r < 9) return [-168 + r * 6.8 + k * 13.6, 196 - r * 11];
+  const n = i - 45; return [-170 + (n * 61) % 330, 214 + (n * 23) % 20];
+}
+function drawBall(x, y, i, s = 1) {
+  const r = (6.4 + (i * 7 % 5) * 0.5) * s;
+  ell(x, y, r, r * 0.94, { fill: i % 6 === 5 ? "#dfc24a" : BALL, lw: 2.4, j: 0.8 });
+  ctx.fillStyle = INK; // 生々しさ防止の顔
+  ctx.fillRect(x - 3 * s, y - 1.5 * s, 1.8 * s, 2.2 * s); ctx.fillRect(x + 1.4 * s, y - 1.5 * s, 1.8 * s, 2.2 * s);
+}
+function drawHeroPanel() {
+  const p = G.p, T = G.teacher, n = nostril();
+  const seen = T.s === "LOOKING" || T.s === "CAUGHT", warn = T.s === "WARNING", isCaught = G.scene === "CAUGHT" || (G.scene === "RESULT" && G.endReason === "caught");
+  const dig = p.s === "DIG", eat = p.s === "EAT", bleed = p.s === "BLEED";
+  // 背景：見られている間は赤い集中線
+  ctx.fillStyle = seen ? "#ffb3a3" : warn ? "#ffe9a8" : "#bfe3ea"; ctx.fillRect(-1200, -900, 2400, 1800);
+  if (seen || warn) {
+    ctx.fillStyle = seen ? "#e8402f" : "#ffc93c";
+    for (let i = 0; i < 40; i++) {
+      const a = i / 40 * Math.PI * 2 + jit(i) * 0.08, r0 = 205 + jit(i + 90) * 50;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -30 + Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a - 0.035) * 1300, Math.sin(a - 0.035) * 1300); ctx.lineTo(Math.cos(a + 0.035) * 1300, Math.sin(a + 0.035) * 1300); ctx.fill();
+    }
+  }
+  const shiver = !calm && ((dig && p.irr > 0.6) || (seen && !isCaught)) ? Math.sin(G.clock * 70) * 1.8 : 0;
+  // 体
+  shape([[-105, 260], [-98, 150], [-40, 100], [40, 100], [98, 150], [105, 260]], { fill: "#fff" });
+  shape([[-38, 106], [0, 134], [38, 106], [20, 98], [-20, 98]], { fill: "#e8f0f2", lw: 4 });
+  ctx.save(); ctx.translate(shiver, 0);
+  // 頭
+  ell(-146, -20, 22, 28, { fill: SKIN }); ell(146, -20, 22, 28, { fill: SKIN });
+  ell(0, -34, 144, 138, { fill: isCaught ? "#dfe6f5" : SKIN });
+  shape([[-150, -22], [-158, -110], [-100, -186], [0, -204], [100, -186], [158, -110], [150, -22], [128, -52], [122, -92], [60, -84], [0, -90], [-60, -84], [-122, -92], [-128, -52]], { fill: "#2f2c38" });
+  line([[-88, -140], [-50, -160], [-14, -164]], { stroke: "#7c7a92", lw: 7 });
+  if (isCaught) for (let i = 0; i < 5; i++) line([[-90 + i * 17, -78], [-90 + i * 17, -46 - i % 2 * 9]], { stroke: "#6f7fb5", lw: 4 });
+  // ほっぺ
+  ctx.globalAlpha = 0.55; ell(-92, 26, 24, 15, { fill: "#ff9a8a", stroke: null }); ell(92, 26, 24, 15, { fill: "#ff9a8a", stroke: null }); ctx.globalAlpha = 1;
+  const red = bleed ? 1 : p.irr;
+  if (red > 0.45 && !bleed) { ctx.globalAlpha = (red - 0.45) * 0.9; ell(0, 12, 78 + n.st * 8, 52 + n.st * 5, { fill: "#ff6a50", stroke: null }); ctx.globalAlpha = 1; }
+  drawEyes({ seen, warn, dig, eat, bleed, isCaught, irr: p.irr });
+  // 口
+  const my = 80 + n.st * 2;
+  if (isCaught) shape([[-26, my - 8], [26, my - 8], [30, my + 18], [-30, my + 18]], { fill: "#7c2a30" });
+  else if (eat && p.t > 0.25) { const c = Math.sin(p.t * 36); ell(c * 5, my + 2, 24, 9 + c * 4, { fill: "#7c2a30" }); text("もぐ", -118, 66 + c * 4, 27, INK, { edge: "#fff" }); text("もぐ", 120, 44 - c * 4, 27, INK, { edge: "#fff" }); }
+  else if (eat) ell(6, my + 4, 26, 18, { fill: "#7c2a30" });
+  else if (seen) { ell(0, my, 9, 9, { fill: "#7c2a30" }); text("♪", 52, 58 + Math.sin(G.clock * 6) * 5, 32, INK); }
+  else if (bleed) line([[-24, my + 6], [-12, my - 6], [0, my + 6], [12, my - 6], [24, my + 6]], { lw: 5 });
+  else if (dig) line(p.irr > 0.65 ? [[-22, my + 6], [0, my - 8], [22, my + 6]] : [[-20, my], [4, my + 13], [24, my - 6]], { lw: 6 });
+  else line([[-15, my], [0, my + 6], [15, my]], { lw: 6 });
+  // 鼻
+  const noseCol = mix("#f7b98c", "#f0402c", red);
+  ell(6 + n.st * 2, 11 + n.st, 46 + n.st * 7.5, 31 + n.st * 4.6, { fill: noseCol });
+  ell(-20 - n.st, 25, 8, 6, { fill: "#4b1d1c", lw: 3 });
+  ell(n.x, n.y, n.rx, n.ry, { fill: "#4b1d1c", lw: 3.5, j: 1.2 });
+  line([[-12, -8], [4, -13], [18, -9]], { stroke: "#fff", lw: 5 });
+  if (bleed) {
+    const len = clamp(p.t * 90, 0, 62);
+    line([[n.x, n.y + 2], [n.x + 2, n.y + len * 0.6], [n.x - 1, n.y + len]], { lw: 17, stroke: INK });
+    line([[n.x, n.y + 2], [n.x + 2, n.y + len * 0.6], [n.x - 1, n.y + len]], { lw: 11, stroke: "#d92b2b" });
+    if (p.t > 0.8) shape([[n.x - n.rx, n.y - 3], [n.x + n.rx, n.y - 3], [n.x + n.rx + 6, n.y + 34], [n.x - n.rx - 3, n.y + 32]], { fill: "#fff", lw: 4 });
+  }
+  ctx.restore();
+  // 汗
+  if ((seen || warn) && !isCaught) { const d = calm ? 0 : (G.clock * 45) % 40; shape([[118, -76 + d], [128, -54 + d], [118, -44 + d], [108, -54 + d]], { fill: "#8fd4ff", lw: 4 }); }
+  // 机
+  box(-700, 168, 1400, 700, { fill: "#e2ab66", j: 3 });
+  line([[-600, 226], [-200, 222], [200, 228], [600, 224]], { stroke: "#c98d47", lw: 4 });
+  shape([[-24, 184], [82, 180], [90, 226], [-20, 230]], { fill: "#fff", smooth: false, lw: 4 });
+  for (let i = 0; i < 3; i++) line([[-10, 194 + i * 10], [70 - i * 14, 191 + i * 10]], { stroke: "#9fc9d8", lw: 3 });
+  // 戦利品
+  shape([[-196, 208], [-184, 190], [-150, 186], [-110, 188], [-70, 184], [-38, 194], [-32, 212], [-70, 218], [-112, 214], [-160, 220]], { fill: "#fff", lw: 4 });
+  for (const i of G.pile) drawBall(...ballPos(i), i);
+  // 手と指
+  drawHand(p, n, dig || (isCaught && !p.eatCaught), eat, bleed);
+  for (const f of G.fly) if (f.t > 0) {
+    const [bx, by] = ballPos(f.i); drawBall(lerp(n.x, bx, f.t), lerp(n.y + 8, by, f.t) - Math.sin(f.t * Math.PI) * 60, f.i, 1.5 - f.t * 0.5);
+  }
+}
+function drawEyes(o) {
+  const y = -40;
+  for (const s of [-1, 1]) {
+    const x = s * 60;
+    if (o.isCaught) { ell(x, y, 31, 33, { fill: "#fff" }); ell(x, y, 5, 5, { fill: INK, lw: 1 }); }
+    else if (o.bleed) { line([[x - 16, y - 14], [x + 16, y + 14]], { lw: 8 }); line([[x + 16, y - 14], [x - 16, y + 14]], { lw: 8 }); }
+    else if (o.eat) line([[x - 22, y + 8], [x, y - 16], [x + 22, y + 8]], { lw: 8 });
+    else if (o.seen) { ell(x, y, 23, 27, { fill: "#fff" }); ell(x, y, 11, 15, { fill: INK, lw: 1 }); ell(x + 4, y - 6, 4, 5, { fill: "#fff", stroke: null }); }
+    else if (o.dig && o.irr > 0.65) { ell(x, y, 27, 27, { fill: "#fff" }); ell(x - s * 8, y + 9, 7, 7, { fill: INK, lw: 1 }); }
+    else if (o.dig) line([[x - 22, y - 2], [x, y + 9], [x + 22, y - 2]], { lw: 8 });
+    else { // ふだんは先生の方をチラ見
+      const v = W <= H; ell(x, y, 21, 23, { fill: "#fff" });
+      ell(x + (v ? 0 : -9), y + (v ? -9 : 0), 9, 10, { fill: INK, lw: 1 });
+    }
+    if (!o.isCaught) line([[x - 20, y - 34 - (o.seen ? 6 : 0) - (o.dig ? s * 5 : 0)], [x + 20, y - 34 - (o.seen ? 6 : 0) + (o.dig ? s * 5 : 0)]], { lw: 8 });
+  }
+}
+function drawHand(p, n, inNose, eat, bleed) {
+  const { hx, hy, tx, ty } = p, arm = [[236, 300], [lerp(236, hx, 0.55) + 26, lerp(300, hy, 0.5)], [hx + 8, hy + 10]];
+  line(arm, { lw: 56 }); line(arm, { lw: 46, stroke: "#fff" });
+  const idle = !inNose && !eat && p.s !== "HARVEST" && Math.hypot(hx - 150, hy - 178) < 25;
+  if (idle) line([[128, 190], [178, 112]], { lw: 13 }), line([[131, 186], [176, 115]], { lw: 7, stroke: "#ffd23e" });
+  else {
+    ctx.save();
+    if (inNose) { // 穴の中だけ見えるように切り抜く
+      ctx.beginPath(); ctx.rect(-400, n.y, 900, 500); ctx.ellipse(n.x, n.y, n.rx, n.ry, 0, 0, Math.PI * 2); ctx.clip();
+    }
+    line([[hx, hy], [tx, ty]], { lw: 31, j: 1 }); line([[hx, hy], [tx, ty]], { lw: 22, stroke: SKIN, j: 1 });
+    ctx.restore();
+    if (inNose) { ctx.save(); ctx.beginPath(); ctx.ellipse(n.x, n.y, n.rx, n.ry, 0, Math.PI, 0); ctx.clip(); ctx.globalAlpha = 0.45; ctx.fillStyle = "#4b1d1c"; ctx.fillRect(-300, -200, 700, 400); ctx.restore(); }
+    if (eat && p.t < 0.3) drawBall(tx, ty - 4, 1, 1.6);
+  }
+  ell(hx, hy, 31, 28, { fill: SKIN });
+  for (let i = 0; i < 3; i++) line([[hx - 20 + i * 15, hy - 4], [hx - 18 + i * 15, hy + 13]], { lw: 4 });
+}
+
+/* =====================================================================
+   カットイン・全体描画
+   ===================================================================== */
+function drawCutin() {
+  const t = G.sceneT, u = Math.min(W, H * 1.2) / 420;
+  if (t > 0.18) {
+    const k = 1 - Math.pow(1 - clamp((t - 0.18) / 0.16, 0, 1), 3);
+    ctx.save(); ctx.translate((1 - k) * -W * 1.4, 0);
+    const cy = H * 0.47, h = 108 * u;
+    ctx.beginPath(); ctx.moveTo(-60, cy - h + 26 * u); ctx.lineTo(W + 60, cy - h - 26 * u); ctx.lineTo(W + 60, cy + h - 26 * u); ctx.lineTo(-60, cy + h + 26 * u); ctx.closePath();
+    ctx.fillStyle = "#d92b2b"; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = "#ff5a45"; for (let i = 0; i < 16; i++) ctx.fillRect(jit(i) * W * 2 + W / 2, cy + jit(i + 40) * h * 2, W * 0.5, 5 * u);
+    ctx.translate(W / 2 - 104 * u, cy + 12 * u); ctx.scale(u * 1.55, u * 1.55); drawTeacherHead(true, true, true);
+    ctx.restore();
+    // 赤ペンが文字の下に線を引く
+    text(G.p.eatCaught ? "食うな。" : "見たぞ。", W / 2 + 88 * u, cy - 20 * u, 50 * u, "#fff", { edge: INK });
+    const pen = clamp((t - 0.55) / 0.22, 0, 1), px = W / 2 + 2 * u, py = cy + 34 * u, ex = px + 172 * u * pen, ey = py - 16 * u * pen;
+    if (pen > 0) for (const [c, w] of [["#fff", 18], ["#e01f1f", 9]]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.strokeStyle = c; ctx.lineWidth = w * u; ctx.stroke(); }
+    ctx.translate(ex, ey); ctx.rotate(0.5); ctx.scale(u, u);
+    box(-9, -106, 18, 84, { fill: "#ff3b3b" }); shape([[-9, -22], [9, -22], [0, 0]], { fill: "#fff", smooth: false });
+    ctx.restore();
+  }
+}
+function draw() {
+  sid = 0; boil = calm ? 0 : Math.floor(G.clock * 7) % 3;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.fillStyle = "#fbfdf9"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#c4e2df"; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = 0.5; x < W; x += 22) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = 0.5; y < H; y += 22) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+  ctx.save();
+  if (!calm && G.shake > 0.3) ctx.translate(rand(-1, 1) * G.shake, rand(-1, 1) * G.shake);
+  const danger = G.teacher.s !== "IDLE";
+  panel(L.a, drawTeacherPanel, INK);
+  panel(L.b, drawHeroPanel, danger ? "#d92b2b" : INK);
+  // パーティクルと文字はコマからはみ出してよい
+  ctx.save(); ctx.translate(L.b.t.x, L.b.t.y); ctx.scale(L.b.t.s, L.b.t.s);
+  for (const q of G.parts) { ctx.globalAlpha = clamp(q.life * 3, 0, 1); ell(q.x, q.y, q.r, q.r, { fill: q.c, stroke: q.ink ? INK : null, lw: 2.5, j: 0.6 }); }
+  ctx.globalAlpha = 1;
+  if (G.combo >= 2 && G.scene === "PLAY") {
+    ctx.save(); ctx.translate(-128, 138); ctx.rotate(-0.1);
+    text(G.combo + "コンボ ×" + mult().toFixed(1), 0, 0, 27, "#fff", { edge: "#d92b2b", ew: 9 });
+    ctx.fillStyle = "#d92b2b"; ctx.fillRect(-60, 19, 120 * clamp(G.comboT / COMBO_TIMEOUT, 0, 1), 6); ctx.restore();
+  }
+  for (const q of G.pops) {
+    const k = clamp(q.t / 0.12, 0, 1); ctx.globalAlpha = clamp((1 - q.t) * 4, 0, 1);
+    ctx.save(); ctx.translate(q.x, q.y - 50 * (1 - Math.pow(1 - q.t, 3))); ctx.scale(1.5 - k * 0.5, 1.5 - k * 0.5);
+    text(q.s, 0, 0, q.size, q.c, { edge: "#fff" }); ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (G.scene === "CAUGHT") drawCutin();
+  ctx.restore();
+  if (G.flash > 0) { ctx.globalAlpha = Math.min(calm ? 0.3 : 0.85, G.flash); ctx.fillStyle = G.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+const ui = {};
+function hud() {
+  const set = (id, v) => { if (ui[id] !== v) { ui[id] = v; $(id).textContent = v; } };
+  const t = Math.max(0, Math.ceil(G.time));
+  set("uTime", t); set("uCount", G.count); set("uScore", G.score);
+  if (ui.hurry !== t <= 10) { ui.hurry = t <= 10; $("stTime").classList.toggle("hurry", ui.hurry); }
+}
+
+/* =====================================================================
+   リザルト
+   ===================================================================== */
+const MEMO_CAUGHT = [
+  "授業中、右手の所在が不明になることがあります。発見時は鼻の中でした。",
+  "集中力は素晴らしいのですが、向ける先が鼻です。",
+  "「掘れば出る」という探究心を、算数にもお願いします。",
+  "目が合いました。先生も気まずかったです。",
+  "本人は「かいていただけ」と供述しています。第二関節まで入っていました。"
+];
+const MEMO_EAT = ["給食の前の間食はご遠慮ください。", "地産地消とのことですが、教室では認めていません。"];
+function showResult() {
+  const isCaught = G.endReason === "caught", sec = Math.floor(GAME_TIME - G.time);
+  G.scene = "RESULT"; G.sceneT = 0; input.down = false; $("hold").classList.remove("on");
+  const best = Number(store.get(STORE_BEST)) || 0, isNew = G.score > best;
+  if (isNew) store.set(STORE_BEST, G.score);
+  const rank = RANKS.find(r => G.count >= r[0]);
+  $("rTo").textContent = isCaught ? "保護者 各位" : "1時間目 成績";
+  $("rTitle").textContent = isCaught ? "保護者面談のお知らせ" : "通知表";
+  $("stamp").innerHTML = isCaught ? "要<br>面談" : G.count >= 21 ? "ある意味<br>優秀" : G.count >= 6 ? "黙認" : "健全";
+  $("stamp").style.fontSize = !isCaught && G.count >= 21 ? "15px" : "";
+  $("rank").innerHTML = isCaught ? "開始" + sec + "秒<strong>現行犯</strong>" : "称号<strong>" + rank[1] + "</strong>";
+  const grade = (v, a, b) => v >= a ? "◎" : v >= b ? "○" : "△";
+  const rows = [["収穫", G.count + "個" + (G.eaten ? "（うち" + G.eaten + "個は胃袋）" : "")], ["得点", G.score + "点"]];
+  if (isCaught) rows.push(["最大コンボ", G.maxCombo + "回"], ["押収品", G.pile.length + G.fly.length ? "玉 " + (G.pile.length + G.fly.length) + "個" : "なし"]);
+  else rows.push(["ステルス", grade(G.giri, 3, 1) + "　ギリセーフ" + G.giri + "回"], ["鼻の健康", grade(-G.bleeds, 0, -1) + "　鼻血" + G.bleeds + "回"], ["最大コンボ", G.maxCombo + "回"]);
+  $("rTable").innerHTML = rows.map(r => "<tr><th>" + r[0] + "</th><td>" + r[1] + "</td></tr>").join("");
+  $("memo").innerHTML = "<i>所見</i>" + (isCaught ? pick(G.p.eatCaught ? MEMO_EAT : MEMO_CAUGHT) : rank[2]);
+  $("best").innerHTML = isNew ? "<em>自己ベスト更新！ " + G.score + "点</em>" : "自己ベスト " + best + "点";
+  $("result").hidden = false; $("result").firstElementChild.scrollTop = 0;
+}
+function startGame() {
+  SE.init(); newGame("PLAY"); input.down = false;
+  $("title").hidden = $("result").hidden = true;
+  SE.begin(); pop("起立・礼・着席", 0, -60, "#26263a", 38);
+}
+const canRetry = () => G.scene === "RESULT" && G.sceneT > 0.35; // 直前の長押しの暴発防止
+
+/* =====================================================================
+   入力
+   ===================================================================== */
+function press() {
+  if (G.scene === "PLAY") { input.down = true; $("hold").classList.add("on"); }
+  else if (G.scene === "CAUGHT" && G.sceneT > 0.7) showResult(); // カットインを飛ばす
+}
+function unpress() {
+  $("hold").classList.remove("on");
+  if (!input.down && !G.p.needRelease) return;
+  input.down = false; G.p.needRelease = false;
+  if (G.scene === "PLAY") release();
+}
+function toggleEat() { eatMode = !eatMode; $("eat").setAttribute("aria-pressed", eatMode); }
+function toggleMute() { SE.setMuted(!SE.muted); $("mute").textContent = SE.muted ? "音 なし" : "音 あり"; }
+
+let holdId = null; // ほじっている指（ポインタ）
+for (const el of [cv, $("hold")]) el.addEventListener("pointerdown", e => {
+  if (e.button || holdId !== null) return;
+  e.preventDefault(); holdId = e.pointerId; press();
+});
+for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => { if (e.pointerId === holdId) { holdId = null; unpress(); } });
+addEventListener("blur", () => { holdId = null; unpress(); });
+addEventListener("contextmenu", e => e.preventDefault());
+$("eat").addEventListener("click", e => { toggleEat(); e.currentTarget.blur(); });
+$("mute").addEventListener("click", e => { SE.init(); toggleMute(); e.currentTarget.blur(); });
+$("start").addEventListener("click", () => { if (G.scene === "TITLE") startGame(); });
+$("result").addEventListener("click", () => { if (canRetry()) startGame(); });
+
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const act = e.code === "Space" || e.code === "Enter";
+  if (act && document.activeElement === $("mute")) return;
+  if (act) e.preventDefault();
+  if (e.repeat) return;
+  if (act && G.scene === "TITLE") startGame();
+  else if (act && canRetry()) startGame();
+  else if (e.code === "Space" || (act && G.scene === "CAUGHT")) press();
+  else if (e.code === "KeyE") toggleEat();
+  else if (e.code === "KeyM") { SE.init(); toggleMute(); }
+});
+addEventListener("keyup", e => { if (e.code === "Space") { e.preventDefault(); unpress(); } });
+
+/* =====================================================================
+   起動
+   ===================================================================== */
+$("mute").textContent = SE.muted ? "音 なし" : "音 あり";
+newGame("TITLE");
+addEventListener("resize", layout); layout();
+let last = performance.now();
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now; // タブ切替中は時間が進まない
+  update(dt); draw(); hud();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+<script>
+"use strict";
+/* =====================================================================
+   結果をシェア
+   ===================================================================== */
+{
+  const btn = $("share"), LABEL = btn.textContent;
+  let timer = 0;
+  const say = s => { btn.textContent = s; clearTimeout(timer); timer = setTimeout(() => { btn.textContent = LABEL; }, 2000); };
+  async function copy(s) {
+    try { await navigator.clipboard.writeText(s); say("コピーしました"); }
+    catch (e) { prompt("この文面をコピーしてください", s.replace(/\n/g, " ")); }
+  }
+  async function share() {
+    const title = G.endReason === "caught" ? "現行犯" : RANKS.find(r => G.count >= r[0])[1];
+    const text = "ステルス鼻ほじり\n称号：" + title + "\n得点：" + G.score + "点";
+    const url = new URL("./", location.href).href;
+    if (!navigator.share) return copy(text + "\n" + url);
+    try { await navigator.share({ title: "ステルス鼻ほじり", text, url }); }
+    catch (e) { // 自分で閉じた時・共有画面が既に開いている時は何もしない
+      if (e.name !== "AbortError" && e.name !== "InvalidStateError") copy(text + "\n" + url);
+    }
+  }
+  // 「どこを押してももう一回」「Space / Enter でもう一回」に伝えない
+  btn.addEventListener("click", e => { e.stopPropagation(); btn.blur(); if (canRetry()) share(); });
+  for (const ev of ["keydown", "keyup"]) btn.addEventListener(ev, e => { if (e.code === "Space" || e.code === "Enter") e.stopPropagation(); });
+}
+
+/* =====================================================================
+   オフライン対応と更新（保存の仕組みは sw.js）
+   ===================================================================== */
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+
+  // 開きっぱなしのアプリに戻ってきた時、新しい版が公開されていれば読み直す。
+  // プレイ中は読み直さない。結果画面はシェアから戻ることがあるので30分以上離れた時だけ。
+  const loaded = Date.parse(document.lastModified);
+  let hiddenAt = Date.now();
+  const canReload = away => G.scene === "TITLE" || (G.scene === "RESULT" && away > 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const away = Date.now() - hiddenAt;
+    if (!canReload(away)) return;
+    try {
+      const res = await fetch("./", { method: "HEAD", cache: "no-store" });
+      const latest = Date.parse(res.headers.get("Last-Modified"));
+      if (res.ok && latest > loaded && !document.hidden && canReload(away)) location.reload();
+    } catch (e) { /* オフラインなら今の版のまま */ }
+  });
+}
+</script>
+</body>
+</html>
